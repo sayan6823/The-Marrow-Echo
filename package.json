@@ -1,0 +1,9 @@
+{
+  "name": "marrow-echo-mindreader-rpg",
+  "version": "1.0.0",
+  "description": "The Marrow Echo — A dark 2D Victorian London detective RPG with mind-reading, trait inheritance, and sanity mechanics.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

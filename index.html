@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE MARROW ECHO — A Mind-Reader's Descent</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="state-lucid">
+  <!-- Game Viewport -->
+  <div id="game-shell">
+    <canvas id="world-canvas"></canvas>
+    <div id="vignette-overlay"></div>
+    <div id="whisper-layer" aria-hidden="true"></div>
+
+    <!-- Top HUD -->
+    <header id="hud-top" class="hidden">
+      <div class="hud-card psyche-card">
+        <canvas id="portrait-canvas" width="68" height="68"></canvas>
+        <div class="psyche-meta">
+          <div class="character-name-row">
+            <span class="detective-name">ARTHUR MERCER</span>
+            <span id="psyche-tier-badge" class="tier-badge">LUCID</span>
+          </div>
+          <div class="sanity-row">
+            <span class="sanity-label">SANITY</span>
+            <div class="sanity-track">
+              <div id="sanity-fill" class="sanity-fill" style="width: 100%"></div>
+            </div>
+            <span id="sanity-value" class="sanity-value">100%</span>
+          </div>
+          <div id="inherited-pills" class="inherited-pills">
+            <span class="pill-empty">Mind untouched</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="district-banner">
+        <div id="district-name" class="district-name">BLACKFRIAR'S SQUARE</div>
+        <div id="district-sub" class="district-sub">London, Nov 1894 — Gaslight &amp; Fog</div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-casebook" class="hud-btn" title="Open Casebook (C)">
+          <span class="btn-key">C</span> Casebook <span id="clue-count-badge" class="count-badge">0</span>
+        </button>
+        <button id="btn-psyche" class="hud-btn" title="Inspect Inherited Traits (P)">
+          <span class="btn-key">P</span> Psyche <span id="trait-count-badge" class="count-badge">0</span>
+        </button>
+        <button id="btn-accuse" class="hud-btn accuse-btn" title="Make Final Accusation (X)">
+          <span class="btn-key">X</span> Accuse
+        </button>
+        <button id="btn-audio" class="hud-btn icon-btn" title="Toggle Soundscape">
+          ♪ Sound: ON
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Objective & Controls Bar -->
+    <footer id="hud-bottom" class="hidden">
+      <div class="objective-box">
+        <span class="obj-tag">LEAD</span>
+        <span id="objective-text">Examine the body beneath the Blackfriar's gaslamp.</span>
+      </div>
+      <div class="controls-hint">
+        <span><b>WASD / Arrows</b> or <b>Click</b> to Move</span>
+        <span><b>E / Space</b> Interact</span>
+        <span><b>C</b> Casebook</span>
+        <span><b>P</b> Psyche</span>
+      </div>
+    </footer>
+
+    <!-- Floating Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <!-- Title Screen -->
+    <section id="title-screen" class="overlay-screen">
+      <div class="title-card">
+        <div class="title-eyebrow">OLD LONDON · NOVEMBER 1894 · INTERACTIVE NOIR RPG</div>
+        <h1 class="game-title">THE MARROW ECHO</h1>
+        <p class="title-tagline">
+          Three corpses posed beneath the gaslamps. Three pocket watches shattered at 11:42.<br />
+          Tonight, a psychic fracture opens in your skull. You can pry the truth straight from any suspect's mind—<br />
+          <em>but every mind you invade leaves a piece of itself inside you.</em>
+        </p>
+        <div class="title-features">
+          <div class="feat-item">
+            <strong>100% Sanity</strong>
+            <span>Each psychic intrusion drains your grip on who you are.</span>
+          </div>
+          <div class="feat-item">
+            <strong>Trait Inheritance</strong>
+            <span>Absorb paranoia, cruelty, wrath, or cold detachment—slowly becoming them.</span>
+          </div>
+          <div class="feat-item">
+            <strong>Solve Without Losing Yourself</strong>
+            <span>Interrogate &amp; deduce cleanly, or surrender to the dark shortcut.</span>
+          </div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start-game" class="primary-cta">BEGIN CASE: BLACKFRIAR'S LANE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Narrative Prologue / Cutscene Modal -->
+    <section id="story-modal" class="overlay-screen hidden">
+      <div class="story-card">
+        <div id="story-kicker" class="story-kicker">ACT I — THE FRACTURE</div>
+        <h2 id="story-title" class="story-title">Rain on Blackfriar's Cobbles</h2>
+        <div id="story-body" class="story-body"></div>
+        <div id="story-choices" class="story-choices"></div>
+      </div>
+    </section>
+
+    <!-- Dialogue & Interrogation Panel -->
+    <section id="dialogue-panel" class="hidden">
+      <div class="dialogue-shell">
+        <div class="dialogue-left">
+          <canvas id="npc-portrait-canvas" width="112" height="112"></canvas>
+          <div id="npc-role-tag" class="npc-role-tag">LAMPLIGHTER</div>
+          <div id="npc-trait-hint" class="npc-trait-hint"></div>
+        </div>
+        <div class="dialogue-right">
+          <div class="dialogue-header">
+            <div>
+              <h3 id="dialogue-speaker">Barnaby Cole</h3>
+              <span id="dialogue-subtitle" class="dialogue-subtitle">Witness at Blackfriar's Square</span>
+            </div>
+            <button id="btn-close-dialogue" class="close-x" title="Step back (Esc)">ESC · Step Back</button>
+          </div>
+          <div id="dialogue-inner-voice" class="inner-voice hidden"></div>
+          <div id="dialogue-text" class="dialogue-text"></div>
+          <div id="dialogue-options" class="dialogue-options"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mindscape Dive Modal -->
+    <section id="mindscape-modal" class="overlay-screen hidden">
+      <div class="mindscape-card">
+        <div class="mindscape-pulse">PSYCHIC INTRUSION · MIND READING</div>
+        <h2 id="mindscape-target">ENTERING BARNABY COLE'S MIND</h2>
+        <div id="mindscape-fragments" class="mindscape-fragments"></div>
+        <div id="mindscape-consequence" class="mindscape-consequence"></div>
+        <button id="btn-exit-mindscape" class="primary-cta danger-cta">PULL BACK INTO YOUR OWN SKIN</button>
+      </div>
+    </section>
+
+    <!-- Casebook Modal -->
+    <section id="casebook-modal" class="overlay-screen hidden">
+      <div class="ledger-card">
+        <div class="ledger-header">
+          <div>
+            <div class="story-kicker">SCOTLAND YARD ARCHIVE · PRIVATE LEDGER</div>
+            <h2>ARTHUR MERCER'S CASEBOOK</h2>
+          </div>
+          <button id="btn-close-casebook" class="close-x">CLOSE [C]</button>
+        </div>
+        <div class="ledger-tabs">
+          <button class="tab-btn active" data-tab="clues">Physical Evidence</button>
+          <button class="tab-btn" data-tab="suspects">Suspect Dossiers</button>
+          <button class="tab-btn" data-tab="map">Old London Map</button>
+          <button class="tab-btn" data-tab="timeline">Case Summary</button>
+        </div>
+        <div id="casebook-content" class="ledger-content"></div>
+      </div>
+    </section>
+
+    <!-- Psyche & Traits Modal -->
+    <section id="psyche-modal" class="overlay-screen hidden">
+      <div class="ledger-card psyche-modal-card">
+        <div class="ledger-header">
+          <div>
+            <div class="story-kicker">PSYCHOLOGICAL CONTAMINATION</div>
+            <h2>THE FRACTURED SELF</h2>
+          </div>
+          <button id="btn-close-psyche" class="close-x">CLOSE [P]</button>
+        </div>
+        <div id="psyche-modal-content" class="ledger-content"></div>
+      </div>
+    </section>
+
+    <!-- Accusation Modal -->
+    <section id="accuse-modal" class="overlay-screen hidden">
+      <div class="ledger-card accuse-card">
+        <div class="ledger-header">
+          <div>
+            <div class="story-kicker">THE FINAL RECKONING · BRASS FOUNDRY</div>
+            <h2>NAME THE HOROLOGIST</h2>
+          </div>
+          <button id="btn-close-accuse" class="close-x">CLOSE [X]</button>
+        </div>
+        <p class="accuse-intro">
+          Scotland Yard's warrant hangs on your word. Once you step into the Foundry with Inspector Pike's men, there is no turning back. Choose who hangs as <strong>The Horologist</strong>—and why.
+        </p>
+        <div id="accuse-readiness" class="accuse-readiness"></div>
+        <div id="accuse-suspects" class="accuse-grid"></div>
+        <div id="accuse-motive-wrap" class="accuse-motive-wrap hidden">
+          <h4>Select the Core Motive You Present:</h4>
+          <div id="accuse-motives" class="motive-list"></div>
+        </div>
+        <div class="accuse-footer">
+          <button id="btn-confirm-accuse" class="primary-cta danger-cta" disabled>ISSUE THE WARRANT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ending Screen -->
+    <section id="ending-screen" class="overlay-screen hidden">
+      <div class="story-card ending-card">
+        <div id="ending-badge" class="story-kicker">CASE CLOSED</div>
+        <h2 id="ending-title" class="story-title"></h2>
+        <div id="ending-body" class="story-body"></div>
+        <div id="ending-stats" class="ending-stats"></div>
+        <div class="title-actions">
+          <button id="btn-restart-game" class="primary-cta">PLAY AGAIN (NEW INVESTIGATION)</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/worldData.js"></script>
+  <script defer src="src/storyData.js"></script>
+  <script defer src="src/renderer.js"></script>
+  <script defer src="src/game.js"></script>
+</body>
+</html>
